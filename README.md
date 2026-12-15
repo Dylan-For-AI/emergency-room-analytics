@@ -1,111 +1,165 @@
-# Emergency Room Analytics
+# Emergency-Room-Pressure
 
-Exploratory analysis and dashboard of emergency room patient flow
-to identify bottlenecks, satisfaction drivers, and operational
-recommendations for hospital managers.
+**Emergency Room Analytics & AI feasibility audit** — a portfolio project built as an AI Engineer.
 
-## Business context
+[![CI](https://github.com/Dylan-For-AI/emergency-room-analytics/actions/workflows/ci.yml/badge.svg)](https://github.com/Dylan-For-AI/emergency-room-analytics/actions/workflows/ci.yml)
 
-Emergency departments face growing wait times (20–40 minutes on
-average), which directly impacts patient satisfaction and care quality.
-This project builds an analytics application that helps hospital
-managers visualize **where and when** congestion happens, and
-**what to do about it**.
+**Live dashboard:** https://dylan-for-ai.github.io/emergency-room-analytics/
 
-## Business questions
+> **Synthetic dataset, illustrative only — not a clinical tool.** This project is about rigor: clean data, answer real business questions, audit feasibility honestly, ship a reproducible dashboard + API + tests.
 
-1. **Where and when** are the longest wait times concentrated?
-   (department × hour)
-2. Does wait time degrade patient satisfaction — and **above which
-   threshold**?
-3. Which departments are **structurally overloaded** (high admission
-   rate), as opposed to punctually saturated?
-4. Are there **predictable peaks** (day of week, season) to anticipate
-   in staff planning?
-5. Which **patient profiles** (age, referral) experience longer waits
-   — an equity check.
+---
 
-## Dataset
+## Why this project is different
 
-| | |
+- Starts from **5 operational questions**, not from a dataset.
+- Treats data quality as a first-class finding: **73% satisfaction missing**, **60-minute wait cap**, **mixed US/EU date formats**, **~50/50 synthetic admission**, and **no arrival-time signal** for wait prediction.
+- Reports an **honest negative result** for the AI layer instead of overfitting or faking a signal.
+- Includes **5-fold stratified CV**, PR-AUC, Brier, calibration, permutation importance, logistic odds ratios, and a **fairness slice audit** (protected attributes excluded from features).
+- Ships an **editorial dashboard** (`app/index.html` + `docs/index.html`) with filters, drill-down and an illustrative risk simulator.
+- Ships a **Flask API** (`/health`, `/model`, `/predict`) + **Dockerfile** + **TestClient tests**.
+- Engineering hygiene: pure Python/pandas/NumPy/Flask, **pytest**, **GitHub Actions CI**, clean Git history.
+
+---
+
+## Key findings
+
+| Metric | Value |
 |---|---|
-| **Name** | `healthcare_analytics_patient_flow_data` |
-| **Source** | [Kaggle — Healthcare Analytics Patient Flow Data](https://www.kaggle.com/datasets/hassanjameelahmed/healthcare-analytics-patient-flow-data) |
-| **License** | CC0: Public Domain |
-| **Downloaded on** | 2026-12-15 |
-| **Rows** | 9 216 |
-| **Columns** | 11 |
-| **Period covered** | _e.g. Sept 2023 – Dec 2024, to confirm in analysis_ |
+| Visits | **9,216** |
+| Observation window | **2023-04-01 → 2024-12-10** |
+| Mean wait time | **35.3 min** (P90 **56.0 min**) |
+| Visits hitting the 60-min cap | **2.0%** |
+| Satisfaction survey coverage | **27.3%** |
+| Spearman wait vs satisfaction | **ρ = -0.020** |
+| Admission rate | **50.0%** (synthetic ~50/50 split) |
+| Top departments | No referral / Walk-in (5400), General Practice (1840), Orthopedics (995), Physiotherapy (276), Cardiology (248), Neurology (193) |
 
-### Columns
+---
 
-| Column | Type | Meaning |
-|---|---|---|
-| `Patient Id` | str | Unique patient identifier |
-| `Patient Admission Date` | str | Admission date (YYYY-MM-DD) |
-| `Patient Admission Time` | str | Admission time (HH:MM:SS) |
-| `Merged` | str | Combined date + time |
-| `Patient Gender` | str | M / F |
-| `Patient Age` | int | Age in years (1–79) |
-| `Patient Race` | str | Self-reported race |
-| `Department Referral` | str | Referred department (or NaN) |
-| `Patient Admission Flag` | str | Whether the patient was admitted |
-| `Patient Satisfaction Score` | float | 0–10 (NaN if not surveyed) |
-| `Patient Waittime` | int | Minutes waited before being seen |
+## The 5 business questions
 
-### Data quality notes
+1. **Where and when** are the longest wait times concentrated (department × time slot)?
+2. Does wait time degrade patient satisfaction — and above which threshold?
+3. Which departments are **structurally overloaded** (high admission + high wait) vs punctually saturated?
+4. Are there **predictable peaks** (day of week, hour) to anticipate in staffing?
+5. Which **patient profiles** (age) experience longer waits — an equity check?
 
-- **`Patient Satisfaction Score` is 73% missing** (6 699 / 9 216).
-  → Will be treated as a **sub-sample** analysis: any satisfaction
-  metric is computed only on the 2 517 answered surveys, and the
-  coverage rate is reported alongside.
-- **`Department Referral` is 59% missing** (5 400 / 9 216).
-  → Missing values are **not dropped**; they will be mapped to
-  `"None / General Practice"` as a legitimate category.
-- **`Patient Admission Date` and `Patient Admission Time` are strings.**
-  → Will be parsed and merged into a single `datetime` column;
-  the existing `Merged` column will be cross-checked against it.
-- **`Patient Waittime` ranges from 10 to 60 minutes**, mean 35.3.
-  → No out-of-range values; the mass at 60 min will be investigated
-  (possible saturation cap).
-- **`Patient Age` ranges from 1 to 79**, mean 39.9.
-  → No aberrant values.
+---
+
+## AI / ML layer — honest negative result
+
+**Primary target:** High wait risk (>= 45 min) at arrival · positive rate **32.0%**
+
+**5-fold stratified CV:** ROC-AUC **0.5065 +/- 0.0086**, PR-AUC **0.3161**, Brier **0.2181**
+
+**Bootstrap 95% CI for validation AUC (2,000 resamples):** [0.4825, 0.5384]
+**Chance inside CI:** True
+**Verdict:** NO SIGNAL — 0.50 is inside the 95% CI
+
+**Narrative:** arrival-time features (age group, department, time slot, weekend) are **near chance** on this synthetic dataset. That is a data-generation limitation, not a tuning failure.
+
+**What would make it useful:**
+- queue length at arrival,
+- triage acuity (ESI / vital signs),
+- staffing & bay availability by hour,
+- real timestamps & arrival mode.
+
+**Implementation:** logistic regression in **pure NumPy (IRLS)** — no compiled ML libraries, runs under Windows Smart App Control. Protected attributes excluded from features, audited post-hoc.
+
+![AI drivers](reports/figures/06_ai_drivers.png)
+![Validation ROC and calibration](reports/figures/07_ai_roc_calibration.png)
+
+---
+
+## API (Flask)
+
+    python -m pip install flask
+    python -m src.api
+
+Routes: `GET /health`, `GET /model`, `POST /predict`.
+
+Docker:
+
+    docker build -t er-pressure-api .
+    docker run -p 8000:8000 er-pressure-api
+
+---
+
+## Data quality notes
+
+- **Satisfaction ~73% missing** and **statistically independent** of wait time (Spearman ρ ≈ -0.020).
+- **Wait time capped at 60 min** in the source data.
+- **Mixed date formats** (US M/D/YYYY for 2024, EU D/M/YYYY for 2023) — parsed explicitly.
+- **Admission flag** raw values `Admission` / `Not Admission` (~50/50) — mapped to boolean.
+- **No referral (~59%)** is a legitimate care pathway (`No referral / Walk-in`).
+
+---
 
 ## Project structure
 
-```text
-emergency-room-analytics/
-├── data/
-│   ├── raw/                 # raw dataset, never modified
-│   └── clean/               # cleaned dataset (generated by src/data_processing.py)
-├── notebooks/               # exploratory analysis
-├── src/                     # reusable Python modules
-│   ├── load_data.py
-│   └── data_processing.py   # (coming next)
-├── app/                     # dashboard application (coming later)
-├── requirements.txt
-└── README.md
-```
+    emergency-room-analytics/
+      data/raw/
+      data/clean/er_clean.csv
+      notebooks/01_eda.ipynb
+      src/
+        data_processing.py
+        train_model.py
+        bootstrap_test.py
+        build_dashboard.py
+        write_readme.py
+        api.py
+      reports/
+        kpi_summary.json
+        model_summary.json
+        bootstrap_report.json
+        figures/01..07.png
+      app/index.html
+      docs/
+        index.html
+        video_script.md
+        posts.md
+        readme_template.md
+      tests/
+        test_pipeline.py
+        test_api.py
+      Dockerfile
+      .github/workflows/ci.yml
+      requirements.txt
+      README.md
 
-## How to reproduce
+---
 
-```bash
-python -m venv .venv
-# Windows: .venv\Scripts\activate
-# macOS/Linux: source .venv/bin/activate
-python -m pip install -r requirements.txt
-python -m src.load_data          # prints first inspection
-```
+## Reproduce locally
 
-> **Note:** `python -m pip` is used instead of `pip` because Smart App
-> Control on Windows 11 blocks the unsigned `pip.exe` launcher.
-> The signed `python.exe` runs pip without issue.
+    python -m venv .venv
+    source .venv/bin/activate
+    python -m pip install -r requirements.txt
 
-## Roadmap
+    python -m src.data_processing
+    python -m src.train_model
+    python -m src.bootstrap_test
+    python -m src.build_dashboard
+    python -m pytest -q
 
-- [x] Project setup and repo structure
-- [x] Dataset downloaded and inspected
-- [ ] Data cleaning (`src/data_processing.py` → `data/clean/er_clean.csv`)
-- [ ] Exploratory analysis — 5 business questions (`notebooks/01_eda.ipynb`)
-- [ ] Dashboard application
-- [ ] Deployment and public demo
+For GitHub Pages: **Settings → Pages → main / docs**.
+
+---
+
+## Stack
+
+Python 3.12 · pandas · NumPy · matplotlib · Flask · Chart.js · pytest · Docker · GitHub Actions · GitHub Pages
+
+---
+
+## Limitations
+
+- Synthetic dataset; operational insights are illustrative, not clinical evidence.
+- No causal inference; correlations are descriptive only.
+- AI model is a transparent baseline; with AUC ~ 0.50 it is a **feasibility audit**, not a predictor.
+
+---
+
+## License
+
+MIT
