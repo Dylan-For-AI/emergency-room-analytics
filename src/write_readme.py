@@ -27,7 +27,7 @@ wait_mean = float(df["wait_time"].mean())
 wait_p90 = float(df["wait_time"].quantile(0.90))
 cap60 = float((df["wait_time"] == 60).mean())
 sat_cov = float(df["satisfaction"].notna().mean())
-sat_corr = float(sat.corr(df.loc[df["satisfaction"].notna(), "wait_time"], method="spearman")) if len(sat) > 2 else 0.0
+sat_corr = float(sat.rank().corr(df.loc[df["satisfaction"].notna(), "wait_time"].rank())) if len(sat) > 2 else 0.0
 adm_rate = float(adm.mean()) if len(adm) else 0.0
 top_dep = ", ".join([f"{d} ({n})" for d, n in df["department"].value_counts().head(6).items()])
 

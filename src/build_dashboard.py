@@ -53,7 +53,7 @@ if len(sat_df):
     sat_df["wait_bin"] = pd.cut(sat_df["wait_time"], bins=[9,20,30,40,50,60], labels=["10-20","21-30","31-40","41-50","51-60"])
     for label, g in sat_df.groupby("wait_bin", observed=True):
         sat_bins.append({"label":str(label)+" min","count":int(len(g)),"mean":round(float(g["satisfaction"].mean()),2),"median":round(float(g["satisfaction"].median()),2)})
-sat_corr = round(float(sat_df["wait_time"].corr(sat_df["satisfaction"], method="spearman")),4) if len(sat_df) > 2 else 0.0
+sat_corr = round(float(sat_df["wait_time"].rank().corr(sat_df["satisfaction"].rank())),4) if len(sat_df) > 2 else 0.0
 
 equity_age = [{"group":label,"wait_mean":round(float(df[df["age_group"].astype(str)==label]["wait_time"].mean()),2) if len(df[df["age_group"].astype(str)==label]) else 0,"n":int(len(df[df["age_group"].astype(str)==label]))} for label in ["0-17","18-35","36-55","56-75","76+"]]
 
