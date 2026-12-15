@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>ER Pressure — Emergency Room Analytics</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;0,9..144,700;1,9..144,600&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+:root{
+  --paper:#F4F1EA; --card:#FBFAF6; --line:#DDD8CC; --ink:#1A1F1C; --muted:#6B7268;
+  --green:#1F6F5C; --deep:#163F35; --oxide:#C8452D; --ochre:#C99A3F; --sage:#8C9A93;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{background:var(--paper)}
+body{background:var(--paper);color:var(--ink);font-family:Inter,system-ui,sans-serif;line-height:1.45;padding:0 28px 56px}
+.topbar{height:4px;margin:0 -28px;background:linear-gradient(90deg,var(--deep) 0 52%,var(--green) 52% 78%,var(--ochre) 78% 90%,var(--oxide) 90% 100%)}
+.wrap{max-width:1400px;margin:0 auto}
+header{display:flex;justify-content:space-between;align-items:flex-end;gap:26px;flex-wrap:wrap;padding:34px 0 22px;border-bottom:1px solid var(--line)}
+.kicker{font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--green);font-weight:700;display:flex;align-items:center;gap:10px}
+.kicker i{display:inline-block;width:26px;height:1px;background:var(--green)}
+h1{font-family:Fraunces,Georgia,serif;font-weight:600;font-size:clamp(34px,5vw,62px);letter-spacing:-.02em;line-height:.98;margin-top:12px}
+h1 em{font-style:italic;color:var(--green)}
+.sub{color:var(--muted);max-width:620px;margin-top:12px;font-size:14.5px}
+.pills{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+.pill{font-size:11.5px;color:var(--muted);border:1px solid var(--line);background:var(--card);padding:4px 10px;border-radius:999px}
+.pill b{color:var(--ink);font-weight:600}
+.filters{display:flex;gap:24px;align-items:flex-end}
+.f{display:flex;flex-direction:column;gap:6px}
+.f label{font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.selwrap{position:relative}
+.selwrap .caret{position:absolute;right:2px;bottom:9px;font-size:10px;color:var(--muted);pointer-events:none}
+select{appearance:none;-webkit-appearance:none;background:transparent;border:none;border-bottom:1px solid var(--ink);color:var(--ink);font-family:Fraunces,Georgia,serif;font-size:16px;font-weight:600;padding:2px 20px 6px 0;min-width:180px;cursor:pointer;outline:none}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:22px 0}
+.kpi{background:var(--card);border:1px solid var(--line);border-top:2px solid var(--accent,var(--green));padding:16px 18px}
+.kpi .lab{font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.kpi .val{font-family:"JetBrains Mono",monospace;font-size:29px;font-weight:700;letter-spacing:-.02em;margin-top:8px}
+.kpi .meta{font-size:12px;color:var(--muted);margin-top:4px}
+.kpi .meta b{color:var(--ink);font-weight:600}
+.grid{display:grid;grid-template-columns:1.3fr 1fr;gap:14px}
+.card{background:var(--card);border:1px solid var(--line);padding:18px 20px}
+.card h2{font-family:Fraunces,Georgia,serif;font-weight:600;font-size:19px;display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}
+.card h2 .q{font-family:"JetBrains Mono",monospace;font-size:11px;color:var(--green);letter-spacing:.08em;margin-right:8px}
+.card h2 small{font-family:Inter,sans-serif;font-size:11px;color:var(--muted);font-weight:400}
+.box{position:relative;height:320px;margin-top:16px}
+.box.tall{height:350px}
+.full{grid-column:1 / -1}
+.brief{margin-top:18px;background:var(--deep);color:#EDE6DA;padding:26px 28px}
+.brief h2{font-family:Fraunces,Georgia,serif;font-weight:600;font-size:22px;color:var(--paper)}
+.brief ol{list-style:none;display:grid;grid-template-columns:1fr 1fr;gap:12px 28px;margin-top:16px}
+.brief li{font-size:13.5px;line-height:1.55;color:#DCE5DF;padding-left:26px;position:relative}
+.brief li::before{content:attr(data-n);position:absolute;left:0;top:1px;width:17px;height:17px;border:1px solid rgba(237,230,218,.3);border-radius:50%;display:grid;place-items:center;font-family:"JetBrains Mono",monospace;font-size:10px;color:var(--ochre)}
+.brief b{color:var(--paper);font-weight:600}
+footer{margin-top:18px;padding-top:14px;border-top:1px solid var(--line);color:var(--muted);font-size:12px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+@media(max-width:1000px){.kpis{grid-template-columns:repeat(2,1fr)}.grid{grid-template-columns:1fr}.brief ol{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="topbar"></div>
+<div class="wrap">
+  <header>
+    <div>
+      <div class="kicker"><i></i>ER Operations Intelligence · <span id="range"></span></div>
+      <h1>ER <em>Pressure</em></h1>
+      <p class="sub">Where emergency congestion concentrates, when it starts to cost patient satisfaction, and which flow bottlenecks to fix first.</p>
+      <div class="pills">
+        <span class="pill">Visits <b id="p-visits"></b></span>
+        <span class="pill">Survey coverage <b id="p-sat"></b></span>
+        <span class="pill">60-min cap <b id="p-cap"></b></span>
+        <span class="pill">Synthetic dataset · 9,216 visits</span>
+      </div>
+    </div>
+    <div class="filters">
+      <div class="f">
+        <label for="dept">Department</label>
+        <div class="selwrap"><select id="dept"><option value="ALL">All departments</option></select><span class="caret">▾</span></div>
+      </div>
+      <div class="f">
+        <label for="slot">Time slot</label>
+        <div class="selwrap"><select id="slot">
+          <option value="ALL">All day</option>
+          <option value="night">Night · 00–06</option>
+          <option value="morning">Morning · 06–12</option>
+          <option value="afternoon">Afternoon · 12–18</option>
+          <option value="evening">Evening · 18–00</option>
+        </select><span class="caret">▾</span></div>
+      </div>
+    </div>
+  </header>
+
+  <section class="kpis">
+    <div class="kpi" style="--accent:var(--green)"><div class="lab">Mean wait</div><div class="val" id="k-wait">—</div><div class="meta">P90 <b id="k-p90">—</b></div></div>
+    <div class="kpi" style="--accent:var(--oxide)"><div class="lab">60-min cap rate</div><div class="val" id="k-cap">—</div><div class="meta">Visits at the ceiling</div></div>
+    <div class="kpi" style="--accent:var(--green)"><div class="lab">Mean satisfaction</div><div class="val" id="k-sat">—</div><div class="meta">Survey coverage <b id="k-satcov">—</b></div></div>
+    <div class="kpi" style="--accent:var(--ochre)"><div class="lab">Admission rate</div><div class="val" id="k-adm">—</div><div class="meta">Case complexity proxy</div></div>
+  </section>
+
+  <section class="grid">
+    <div class="card">
+      <h2><span><span class="q">Q1</span>Wait by department × time slot</span><small id="q1-note"></small></h2>
+      <div class="box tall"><canvas id="cHeat"></canvas></div>
+    </div>
+    <div class="card">
+      <h2><span><span class="q">Q2</span>Satisfaction threshold</span><small id="rho-note"></small></h2>
+      <div class="box tall"><canvas id="cSat"></canvas></div>
+    </div>
+    <div class="card">
+      <h2><span><span class="q">Q3</span>Overload quadrant</span><small>bubble = volume · color = % capped · all visits</small></h2>
+      <div class="box tall"><canvas id="cQuad"></canvas></div>
+    </div>
+    <div class="card">
+      <h2><span><span class="q">Q4</span>Predictable peaks</span><small>volume vs mean wait · all visits</small></h2>
+      <div class="box tall"><canvas id="cDay"></canvas></div>
+    </div>
+    <div class="card full">
+      <h2><span><span class="q">Q4</span>Hourly pressure</span><small>visits vs mean wait (min) · all visits</small></h2>
+      <div class="box"><canvas id="cHour"></canvas></div>
+    </div>
+    <div class="card full">
+      <h2><span><span class="q">Q5</span>Equity check — wait by age group</span><small>mean minutes · all visits</small></h2>
+      <div class="box"><canvas id="cEquity"></canvas></div>
+    </div>
+  </section>
+
+  <section class="brief">
+    <h2>Decision brief — what I would tell an ER director</h2>
+    <ol>
+      <li data-n="1">Target the sharpest excess bottleneck first: <b id="b-bottle"></b> — relative to that department’s own baseline, not the hospital average.</li>
+      <li data-n="2">Protect satisfaction with a measurable threshold: wait and satisfaction correlate at ρ = <b id="b-rho"></b> on the answered sample only.</li>
+      <li data-n="3">Separate structural overload (high admission + high wait) from triage/flow bottlenecks (low admission + high wait) before reallocating staff.</li>
+      <li data-n="4">Plan around total backlog, not headcount alone: worst backlog day is <b id="b-backlog"></b>, peak wait hour is <b id="b-hour"></b>.</li>
+      <li data-n="5">Check age, gender and race gaps inside the same admission pathway before changing policy.</li>
+      <li data-n="6">Data governance: raise survey coverage above 50% and record raw waits beyond 60 min so the cap stops hiding the true tail.</li>
+    </ol>
+  </section>
+
+  <footer>
+    <span>ER Pressure · Emergency Room Analytics · portfolio project</span>
+    <span>Python · pandas · Chart.js · synthetic 9,216-visit dataset</span>
+  </footer>
+</div>
+
+<script>
+const DATA = {"kpi_raw": {"visits": 9216, "date_min": "2023-04-01", "date_max": "2024-12-10", "wait_mean": 35.26, "wait_p90": 56.0, "cap60_share": 0.0199, "satisfaction_coverage": 0.2731, "satisfaction_spearman_rho": -0.0205, "bottleneck_dept_slot": "Gastroenterology / morning (+3.4 min vs baseline)", "top_absolute_dept_slot": "Physiotherapy / morning (39.8 min)", "peak_volume_day": "Saturday", "peak_wait_day": "Saturday", "peak_backlog_day": "Saturday", "peak_volume_hour": 23, "peak_wait_hour": 3}, "global": {"visits": 9216, "wait_mean": 35.26, "wait_p90": 56.0, "cap60": 0.0199, "sat_mean": 4.99, "sat_cov": 0.2731, "admitted_rate": 0}, "depts_list": ["None / General Practice", "General Practice", "Orthopedics", "Physiotherapy", "Cardiology", "Neurology", "Gastroenterology", "Renal"], "slot_order": ["night", "morning", "afternoon", "evening"], "days_order": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"], "slices": {"ALL||ALL": {"visits": 9216, "wait_mean": 35.26, "wait_p90": 56.0, "cap60": 0.0199, "sat_mean": 4.99, "sat_cov": 0.2731, "admitted_rate": 0}, "ALL||night": {"visits": 2316, "wait_mean": 35.37, "wait_p90": 56.0, "cap60": 0.0212, "sat_mean": 4.96, "sat_cov": 0.2681, "admitted_rate": 0}, "ALL||morning": {"visits": 2316, "wait_mean": 35.7, "wait_p90": 56.0, "cap60": 0.0173, "sat_mean": 4.98, "sat_cov": 0.2642, "admitted_rate": 0}, "ALL||afternoon": {"visits": 2275, "wait_mean": 34.66, "wait_p90": 55.0, "cap60": 0.018, "sat_mean": 5.1, "sat_cov": 0.2747, "admitted_rate": 0}, "ALL||evening": {"visits": 2309, "wait_mean": 35.31, "wait_p90": 55.0, "cap60": 0.023, "sat_mean": 4.93, "sat_cov": 0.2854, "admitted_rate": 0}, "None / General Practice||ALL": {"visits": 5400, "wait_mean": 35.29, "wait_p90": 55.0, "cap60": 0.0185, "sat_mean": 4.95, "sat_cov": 0.2667, "admitted_rate": 0}, "None / General Practice||night": {"visits": 1332, "wait_mean": 35.31, "wait_p90": 56.0, "cap60": 0.024, "sat_mean": 4.87, "sat_cov": 0.2635, "admitted_rate": 0}, "None / General Practice||morning": {"visits": 1394, "wait_mean": 35.69, "wait_p90": 56.0, "cap60": 0.0165, "sat_mean": 5.01, "sat_cov": 0.2547, "admitted_rate": 0}, "None / General Practice||afternoon": {"visits": 1363, "wait_mean": 34.54, "wait_p90": 55.0, "cap60": 0.0132, "sat_mean": 5.14, "sat_cov": 0.27, "admitted_rate": 0}, "None / General Practice||evening": {"visits": 1311, "wait_mean": 35.64, "wait_p90": 55.0, "cap60": 0.0206, "sat_mean": 4.79, "sat_cov": 0.2792, "admitted_rate": 0}, "General Practice||ALL": {"visits": 1840, "wait_mean": 34.91, "wait_p90": 56.0, "cap60": 0.0168, "sat_mean": 5.06, "sat_cov": 0.2734, "admitted_rate": 0}, "General Practice||night": {"visits": 460, "wait_mean": 34.93, "wait_p90": 55.0, "cap60": 0.0109, "sat_mean": 4.88, "sat_cov": 0.2717, "admitted_rate": 0}, "General Practice||morning": {"visits": 464, "wait_mean": 35.24, "wait_p90": 57.0, "cap60": 0.0237, "sat_mean": 5.19, "sat_cov": 0.2759, "admitted_rate": 0}, "General Practice||afternoon": {"visits": 432, "wait_mean": 34.34, "wait_p90": 55.0, "cap60": 0.0185, "sat_mean": 5.07, "sat_cov": 0.2361, "admitted_rate": 0}, "General Practice||evening": {"visits": 484, "wait_mean": 35.09, "wait_p90": 55.0, "cap60": 0.0145, "sat_mean": 5.1, "sat_cov": 0.3058, "admitted_rate": 0}, "Orthopedics||ALL": {"visits": 995, "wait_mean": 34.98, "wait_p90": 56.0, "cap60": 0.0281, "sat_mean": 4.86, "sat_cov": 0.2915, "admitted_rate": 0}, "Orthopedics||night": {"visits": 259, "wait_mean": 36.73, "wait_p90": 56.2, "cap60": 0.0193, "sat_mean": 4.64, "sat_cov": 0.2857, "admitted_rate": 0}, "Orthopedics||morning": {"visits": 210, "wait_mean": 34.65, "wait_p90": 55.0, "cap60": 0.0095, "sat_mean": 4.22, "sat_cov": 0.2619, "admitted_rate": 0}, "Orthopedics||afternoon": {"visits": 257, "wait_mean": 34.49, "wait_p90": 55.0, "cap60": 0.035, "sat_mean": 4.75, "sat_cov": 0.3307, "admitted_rate": 0}, "Orthopedics||evening": {"visits": 269, "wait_mean": 34.03, "wait_p90": 55.0, "cap60": 0.0446, "sat_mean": 5.66, "sat_cov": 0.2825, "admitted_rate": 0}, "Physiotherapy||ALL": {"visits": 276, "wait_mean": 36.57, "wait_p90": 56.0, "cap60": 0.0217, "sat_mean": 4.99, "sat_cov": 0.3007, "admitted_rate": 0}, "Physiotherapy||night": {"visits": 86, "wait_mean": 34.55, "wait_p90": 56.0, "cap60": 0.0233, "sat_mean": 5.1, "sat_cov": 0.3372, "admitted_rate": 0}, "Physiotherapy||morning": {"visits": 78, "wait_mean": 39.79, "wait_p90": 57.3, "cap60": 0.0256, "sat_mean": 5.14, "sat_cov": 0.2692, "admitted_rate": 0}, "Physiotherapy||afternoon": {"visits": 55, "wait_mean": 36.82, "wait_p90": 57.6, "cap60": 0.0364, "sat_mean": 5.0, "sat_cov": 0.2909, "admitted_rate": 0}, "Physiotherapy||evening": {"visits": 57, "wait_mean": 34.95, "wait_p90": 50.8, "cap60": 0.0, "sat_mean": 4.59, "sat_cov": 0.2982, "admitted_rate": 0}, "Cardiology||ALL": {"visits": 248, "wait_mean": 35.35, "wait_p90": 56.0, "cap60": 0.0242, "sat_mean": 5.14, "sat_cov": 0.2863, "admitted_rate": 0}, "Cardiology||night": {"visits": 52, "wait_mean": 36.92, "wait_p90": 57.9, "cap60": 0.0385, "sat_mean": 5.4, "sat_cov": 0.1923, "admitted_rate": 0}, "Cardiology||morning": {"visits": 65, "wait_mean": 35.45, "wait_p90": 56.2, "cap60": 0.0, "sat_mean": 4.6, "sat_cov": 0.3077, "admitted_rate": 0}, "Cardiology||afternoon": {"visits": 51, "wait_mean": 34.16, "wait_p90": 55.0, "cap60": 0.0, "sat_mean": 5.19, "sat_cov": 0.4118, "admitted_rate": 0}, "Cardiology||evening": {"visits": 80, "wait_mean": 35.02, "wait_p90": 55.0, "cap60": 0.05, "sat_mean": 5.5, "sat_cov": 0.25, "admitted_rate": 0}, "Neurology||ALL": {"visits": 193, "wait_mean": 36.8, "wait_p90": 56.8, "cap60": 0.0259, "sat_mean": 5.28, "sat_cov": 0.2746, "admitted_rate": 0}, "Neurology||night": {"visits": 58, "wait_mean": 36.55, "wait_p90": 56.3, "cap60": 0.0345, "sat_mean": 7.71, "sat_cov": 0.2414, "admitted_rate": 0}, "Neurology||morning": {"visits": 38, "wait_mean": 35.55, "wait_p90": 49.9, "cap60": 0.0, "sat_mean": 4.91, "sat_cov": 0.2895, "admitted_rate": 0}, "Neurology||afternoon": {"visits": 47, "wait_mean": 37.7, "wait_p90": 57.4, "cap60": 0.0213, "sat_mean": 4.87, "sat_cov": 0.3191, "admitted_rate": 0}, "Neurology||evening": {"visits": 50, "wait_mean": 37.2, "wait_p90": 55.3, "cap60": 0.04, "sat_mean": 3.46, "sat_cov": 0.26, "admitted_rate": 0}, "Gastroenterology||ALL": {"visits": 178, "wait_mean": 35.83, "wait_p90": 55.3, "cap60": 0.0337, "sat_mean": 5.8, "sat_cov": 0.3034, "admitted_rate": 0}, "Gastroenterology||night": {"visits": 46, "wait_mean": 33.0, "wait_p90": 50.0, "cap60": 0.0217, "sat_mean": 6.33, "sat_cov": 0.2609, "admitted_rate": 0}, "Gastroenterology||morning": {"visits": 48, "wait_mean": 39.17, "wait_p90": 55.6, "cap60": 0.0417, "sat_mean": 5.94, "sat_cov": 0.3542, "admitted_rate": 0}, "Gastroenterology||afternoon": {"visits": 46, "wait_mean": 35.96, "wait_p90": 57.5, "cap60": 0.0435, "sat_mean": 6.77, "sat_cov": 0.2826, "admitted_rate": 0}, "Gastroenterology||evening": {"visits": 38, "wait_mean": 34.89, "wait_p90": 55.3, "cap60": 0.0263, "sat_mean": 4.0, "sat_cov": 0.3158, "admitted_rate": 0}, "Renal||ALL": {"visits": 86, "wait_mean": 34.7, "wait_p90": 53.0, "cap60": 0.0116, "sat_mean": 4.57, "sat_cov": 0.2674, "admitted_rate": 0}, "Renal||night": {"visits": 23, "wait_mean": 33.65, "wait_p90": 51.4, "cap60": 0.0, "sat_mean": 5.0, "sat_cov": 0.2609, "admitted_rate": 0}, "Renal||morning": {"visits": 19, "wait_mean": 34.63, "wait_p90": 55.4, "cap60": 0.0, "sat_mean": 4.0, "sat_cov": 0.2632, "admitted_rate": 0}, "Renal||afternoon": {"visits": 24, "wait_mean": 36.29, "wait_p90": 52.1, "cap60": 0.0417, "sat_mean": 4.4, "sat_cov": 0.2083, "admitted_rate": 0}, "Renal||evening": {"visits": 20, "wait_mean": 34.05, "wait_p90": 47.6, "cap60": 0.0, "sat_mean": 4.71, "sat_cov": 0.35, "admitted_rate": 0}}, "hourly": [{"hour": 0, "visits": 406, "wait_mean": 34.25}, {"hour": 1, "visits": 372, "wait_mean": 34.06}, {"hour": 2, "visits": 376, "wait_mean": 35.36}, {"hour": 3, "visits": 385, "wait_mean": 37.22}, {"hour": 4, "visits": 384, "wait_mean": 34.93}, {"hour": 5, "visits": 393, "wait_mean": 36.39}, {"hour": 6, "visits": 375, "wait_mean": 35.13}, {"hour": 7, "visits": 415, "wait_mean": 35.26}, {"hour": 8, "visits": 386, "wait_mean": 35.32}, {"hour": 9, "visits": 388, "wait_mean": 36.36}, {"hour": 10, "visits": 349, "wait_mean": 35.62}, {"hour": 11, "visits": 403, "wait_mean": 36.46}, {"hour": 12, "visits": 366, "wait_mean": 33.88}, {"hour": 13, "visits": 410, "wait_mean": 35.56}, {"hour": 14, "visits": 368, "wait_mean": 34.74}, {"hour": 15, "visits": 394, "wait_mean": 34.39}, {"hour": 16, "visits": 378, "wait_mean": 34.58}, {"hour": 17, "visits": 359, "wait_mean": 34.69}, {"hour": 18, "visits": 370, "wait_mean": 34.78}, {"hour": 19, "visits": 383, "wait_mean": 34.27}, {"hour": 20, "visits": 372, "wait_mean": 34.93}, {"hour": 21, "visits": 376, "wait_mean": 34.88}, {"hour": 22, "visits": 372, "wait_mean": 36.6}, {"hour": 23, "visits": 436, "wait_mean": 36.25}], "daily": [{"day": "Monday", "visits": 1302, "wait_mean": 35.12, "wait_p90": 56.0, "backlog_h": 762.1}, {"day": "Tuesday", "visits": 1340, "wait_mean": 35.29, "wait_p90": 56.0, "backlog_h": 788.2}, {"day": "Wednesday", "visits": 1322, "wait_mean": 35.38, "wait_p90": 55.0, "backlog_h": 779.5}, {"day": "Thursday", "visits": 1273, "wait_mean": 35.25, "wait_p90": 55.0, "backlog_h": 747.9}, {"day": "Friday", "visits": 1258, "wait_mean": 35.23, "wait_p90": 56.0, "backlog_h": 738.7}, {"day": "Saturday", "visits": 1390, "wait_mean": 35.53, "wait_p90": 56.0, "backlog_h": 823.0}, {"day": "Sunday", "visits": 1331, "wait_mean": 35.0, "wait_p90": 56.0, "backlog_h": 776.5}], "sat_bins": [{"label": "10-20 min", "count": 542, "mean": 5.21, "median": 5.0}, {"label": "21-30 min", "count": 467, "mean": 4.84, "median": 5.0}, {"label": "31-40 min", "count": 483, "mean": 4.82, "median": 5.0}, {"label": "41-50 min", "count": 509, "mean": 5.09, "median": 5.0}, {"label": "51-60 min", "count": 516, "mean": 4.97, "median": 5.0}], "dept_rows": [{"department": "None / General Practice", "n": 5400, "wait_mean": 35.29, "wait_p90": 55.0, "cap60": 0.0185, "admitted_rate": NaN}, {"department": "General Practice", "n": 1840, "wait_mean": 34.91, "wait_p90": 56.0, "cap60": 0.0168, "admitted_rate": NaN}, {"department": "Orthopedics", "n": 995, "wait_mean": 34.98, "wait_p90": 56.0, "cap60": 0.0281, "admitted_rate": NaN}, {"department": "Physiotherapy", "n": 276, "wait_mean": 36.57, "wait_p90": 56.0, "cap60": 0.0217, "admitted_rate": NaN}, {"department": "Cardiology", "n": 248, "wait_mean": 35.35, "wait_p90": 56.0, "cap60": 0.0242, "admitted_rate": NaN}, {"department": "Neurology", "n": 193, "wait_mean": 36.8, "wait_p90": 56.8, "cap60": 0.0259, "admitted_rate": NaN}, {"department": "Gastroenterology", "n": 178, "wait_mean": 35.83, "wait_p90": 55.3, "cap60": 0.0337, "admitted_rate": NaN}, {"department": "Renal", "n": 86, "wait_mean": 34.7, "wait_p90": 53.0, "cap60": 0.0116, "admitted_rate": NaN}], "equity_age": [{"group": "0-17", "wait_mean": 35.46, "n": 1971}, {"group": "18-35", "wait_mean": 35.36, "n": 2124}, {"group": "36-55", "wait_mean": 35.23, "n": 2345}, {"group": "56-75", "wait_mean": 34.96, "n": 2312}, {"group": "76+", "wait_mean": 35.57, "n": 464}]};
+Chart.defaults.color = '#6B7268';
+Chart.defaults.font.family = 'Inter, system-ui, sans-serif';
+Chart.defaults.font.size = 11;
+Chart.defaults.borderColor = '#E7E2D6';
+Chart.defaults.plugins.legend.labels.color = '#6B7268';
+Chart.defaults.plugins.legend.labels.boxWidth = 10;
+Chart.defaults.plugins.legend.labels.boxHeight = 10;
+Chart.defaults.plugins.tooltip.backgroundColor = '#1A1F1C';
+Chart.defaults.plugins.tooltip.titleColor = '#F4F1EA';
+Chart.defaults.plugins.tooltip.bodyColor = '#DCE5DF';
+Chart.defaults.plugins.tooltip.borderColor = 'rgba(244,241,234,.25)';
+Chart.defaults.plugins.tooltip.borderWidth = 1;
+Chart.defaults.plugins.tooltip.padding = 10;
+
+const $ = id => document.getElementById(id);
+const fmt = (v, d=1) => (v === null || v === undefined || Number.isNaN(Number(v))) ? '—' : Number(v).toFixed(d);
+const SLOT_COLORS = {night:'#163F35', morning:'#1F6F5C', afternoon:'#C99A3F', evening:'#C8452D'};
+const GRID = {color:'#E7E2D6'};
+
+$('range').textContent = DATA.kpi_raw.date_min + ' → ' + DATA.kpi_raw.date_max;
+$('p-visits').textContent = DATA.global.visits.toLocaleString();
+$('p-sat').textContent = fmt(DATA.global.sat_cov * 100, 1) + '%';
+$('p-cap').textContent = fmt(DATA.global.cap60 * 100, 1) + '%';
+$('b-bottle').textContent = DATA.kpi_raw.bottleneck_dept_slot;
+$('b-rho').textContent = DATA.kpi_raw.satisfaction_spearman_rho;
+$('b-backlog').textContent = DATA.kpi_raw.peak_backlog_day;
+$('b-hour').textContent = DATA.kpi_raw.peak_wait_hour + ':00';
+$('rho-note').textContent = 'Spearman ρ = ' + DATA.kpi_raw.satisfaction_spearman_rho + ' · answered sample only';
+
+const deptSel = $('dept'), slotSel = $('slot');
+DATA.depts_list.forEach(d => {
+  const o = document.createElement('option');
+  o.value = d; o.textContent = d; deptSel.appendChild(o);
+});
+
+function kpis(){
+  const s = DATA.slices[deptSel.value + '||' + slotSel.value] || DATA.global;
+  $('k-wait').textContent = fmt(s.wait_mean, 1) + ' min';
+  $('k-p90').textContent = fmt(s.wait_p90, 1) + ' min';
+  $('k-cap').textContent = fmt(s.cap60 * 100, 1) + '%';
+  $('k-sat').textContent = s.sat_mean === null ? '—' : fmt(s.sat_mean, 2) + ' / 10';
+  $('k-satcov').textContent = fmt(s.sat_cov * 100, 1) + '%';
+  $('k-adm').textContent = fmt(s.admitted_rate * 100, 1) + '%';
+}
+
+function heatData(){
+  const dep = deptSel.value, sl = slotSel.value;
+  if (dep === 'ALL'){
+    const top = DATA.dept_rows.slice(0, 8).map(d => d.department);
+    const slots = sl === 'ALL' ? DATA.slot_order : [sl];
+    return {
+      labels: top,
+      datasets: slots.map(s => ({
+        label: s,
+        data: top.map(d => { const x = DATA.slices[d + '||' + s]; return x ? x.wait_mean : 0; }),
+        backgroundColor: SLOT_COLORS[s],
+        borderRadius: 2,
+        maxBarThickness: 26
+      }))
+    };
+  }
+  const slots = DATA.slot_order;
+  return {
+    labels: slots,
+    datasets: [{
+      label: dep,
+      data: slots.map(s => { const x = DATA.slices[dep + '||' + s]; return x ? x.wait_mean : 0; }),
+      backgroundColor: slots.map(s => SLOT_COLORS[s]),
+      borderRadius: 2,
+      maxBarThickness: 46
+    }]
+  };
+}
+
+const heat = new Chart($('cHeat'), {
+  type: 'bar',
+  data: heatData(),
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { position: 'bottom' } },
+    scales: {
+      x: { grid: { display: false }, ticks: { maxRotation: 32, minRotation: 28, autoSkip: false } },
+      y: { beginAtZero: true, grid: GRID, title: { display: true, text: 'Mean wait (min)' } }
+    }
+  }
+});
+
+new Chart($('cSat'), {
+  type: 'bar',
+  data: {
+    labels: DATA.sat_bins.map(b => b.label),
+    datasets: [{
+      data: DATA.sat_bins.map(b => b.mean),
+      backgroundColor: DATA.sat_bins.map((b, i) => i >= 3 ? '#C8452D' : '#1F6F5C'),
+      borderRadius: 2, maxBarThickness: 46
+    }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: {
+      legend: { display: false },
+      tooltip: { callbacks: { label: c => 'mean ' + c.parsed.y.toFixed(2) + ' · n=' + DATA.sat_bins[c.dataIndex].count } }
+    },
+    scales: {
+      x: { grid: { display: false }, title: { display: true, text: 'Wait bucket' } },
+      y: { min: 0, max: 10, grid: GRID, title: { display: true, text: 'Satisfaction (0–10)' } }
+    }
+  }
+});
+
+const pts = DATA.dept_rows.map(d => ({
+  x: d.admitted_rate * 100, y: d.wait_mean,
+  r: Math.min(20, 4 + Math.sqrt(d.n) / 2.4),
+  label: d.department, cap: d.cap60 * 100, n: d.n
+}));
+new Chart($('cQuad'), {
+  type: 'bubble',
+  data: { datasets: [{
+    data: pts,
+    backgroundColor: pts.map(p => p.cap > 20 ? 'rgba(200,69,45,.32)' : 'rgba(31,111,92,.28)'),
+    borderColor: pts.map(p => p.cap > 20 ? '#C8452D' : '#1F6F5C'),
+    borderWidth: 1.5
+  }]},
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: {
+      legend: { display: false },
+      tooltip: { callbacks: { label: c => c.raw.label + ' · adm ' + c.raw.x.toFixed(1) + '% · wait ' + c.raw.y.toFixed(1) + ' min · cap ' + c.raw.cap.toFixed(1) + '% · n=' + c.raw.n } }
+    },
+    scales: {
+      x: { grid: GRID, title: { display: true, text: 'Admission rate (%)' } },
+      y: { grid: GRID, title: { display: true, text: 'Mean wait (min)' } }
+    }
+  }
+});
+
+new Chart($('cDay'), {
+  data: {
+    labels: DATA.daily.map(d => d.day.slice(0, 3)),
+    datasets: [
+      { type: 'bar', label: 'Visits', data: DATA.daily.map(d => d.visits), backgroundColor: 'rgba(31,111,92,.22)', borderColor: '#1F6F5C', borderWidth: 1, borderRadius: 2, yAxisID: 'y' },
+      { type: 'line', label: 'Mean wait', data: DATA.daily.map(d => d.wait_mean), borderColor: '#C8452D', backgroundColor: '#C8452D', tension: .35, pointRadius: 3, pointBackgroundColor: '#F4F1EA', pointBorderColor: '#C8452D', pointBorderWidth: 2, yAxisID: 'y1' }
+    ]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { position: 'bottom' } },
+    scales: {
+      y: { position: 'left', beginAtZero: true, grid: GRID, title: { display: true, text: 'Visits' } },
+      y1: { position: 'right', beginAtZero: true, grid: { drawOnChartArea: false }, title: { display: true, text: 'Wait (min)' } },
+      x: { grid: { display: false } }
+    }
+  }
+});
+
+new Chart($('cHour'), {
+  data: {
+    labels: DATA.hourly.map(h => h.hour + 'h'),
+    datasets: [
+      { type: 'bar', label: 'Visits', data: DATA.hourly.map(h => h.visits), backgroundColor: 'rgba(140,154,147,.38)', borderColor: '#8C9A93', borderWidth: 1, borderRadius: 2, yAxisID: 'y' },
+      { type: 'line', label: 'Mean wait', data: DATA.hourly.map(h => h.wait_mean), borderColor: '#C8452D', backgroundColor: '#C8452D', tension: .3, pointRadius: 2, yAxisID: 'y1' }
+    ]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { position: 'bottom' } },
+    scales: {
+      y: { position: 'left', beginAtZero: true, grid: GRID, title: { display: true, text: 'Visits' } },
+      y1: { position: 'right', beginAtZero: true, grid: { drawOnChartArea: false }, title: { display: true, text: 'Wait (min)' } },
+      x: { grid: { display: false } }
+    }
+  }
+});
+
+new Chart($('cEquity'), {
+  type: 'bar',
+  data: {
+    labels: DATA.equity_age.map(e => e.group),
+    datasets: [{
+      data: DATA.equity_age.map(e => e.wait_mean),
+      backgroundColor: ['#163F35', '#1F6F5C', '#4E9C84', '#C99A3F', '#C8452D'],
+      borderRadius: 2, maxBarThickness: 64
+    }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: {
+      legend: { display: false },
+      tooltip: { callbacks: { label: c => 'mean ' + c.parsed.y.toFixed(1) + ' min · n=' + DATA.equity_age[c.dataIndex].n } }
+    },
+    scales: {
+      x: { grid: { display: false }, title: { display: true, text: 'Age group' } },
+      y: { beginAtZero: true, grid: GRID, title: { display: true, text: 'Mean wait (min)' } }
+    }
+  }
+});
+
+function refresh(){
+  const d = heatData();
+  heat.data.labels = d.labels;
+  heat.data.datasets = d.datasets;
+  heat.update();
+  $('q1-note').textContent = deptSel.value === 'ALL'
+    ? (slotSel.value === 'ALL' ? 'mean minutes · top 8 departments' : 'mean minutes · ' + slotSel.value + ' only')
+    : 'drill-down · ' + deptSel.value + ' across time slots';
+  kpis();
+}
+deptSel.addEventListener('change', refresh);
+slotSel.addEventListener('change', refresh);
+kpis();
+</script>
+</body>
+</html>
