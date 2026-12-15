@@ -1,0 +1,17 @@
+{
+  "visits": 9216,
+  "date_min": "2023-04-01",
+  "date_max": "2024-12-10",
+  "wait_mean": 35.26,
+  "wait_p90": 56.0,
+  "cap60_share": 0.0199,
+  "satisfaction_coverage": 0.2731,
+  "satisfaction_spearman_rho": -0.0205,
+  "bottleneck_dept_slot": "Gastroenterology / morning (+3.4 min vs baseline)",
+  "top_absolute_dept_slot": "Physiotherapy / morning (39.8 min)",
+  "peak_volume_day": "Saturday",
+  "peak_wait_day": "Saturday",
+  "peak_backlog_day": "Saturday",
+  "peak_volume_hour": 23,
+  "peak_wait_hour": 3
+}
