@@ -1,0 +1,9 @@
+{
+  "n_validation": 1842,
+  "auc_point": 0.5098,
+  "n_bootstrap": 2000,
+  "auc_ci95_low": 0.4825,
+  "auc_ci95_high": 0.5384,
+  "chance_inside_ci": true,
+  "verdict": "NO SIGNAL \u2014 0.50 is inside the 95% CI"
+}
