@@ -1,4 +1,4 @@
-# ER Pressure — Emergency Room Analytics
+# Emergency Room Analytics
 
 Exploratory analysis and dashboard of emergency room patient flow
 to identify bottlenecks, satisfaction drivers, and operational
@@ -28,8 +28,8 @@ managers visualize **where and when** congestion happens, and
 ## Dataset
 
 - **Name**: `healthcare_analytics_patient_flow_data`
-- **Source**: Kaggle — <https://www.kaggle.com/datasets/...> *(to fill)*
-- **License**: <to fill>
+- **Source**: Kaggle — <https://www.kaggle.com/datasets/hassanjameelahmed/healthcare-analytics-patient-flow-data>
+- **License**: CC0: Public Domain
 - **Downloaded on**: 2026-12-15
 - **Rows**: 9 216
 - **Columns**: 11
